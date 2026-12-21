@@ -1,4 +1,4 @@
-FROM ghcr.io/renovatebot/renovate:45.47.1
+FROM ghcr.io/renovatebot/renovate:45.47.3
 
 # Installing a CA needs root.
 USER root
