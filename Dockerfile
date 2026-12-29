@@ -7,7 +7,9 @@ COPY antrema-caroot.crt /usr/local/share/ca-certificates/antrema-caroot.crt
 COPY antrema-caopenvpn.crt /usr/local/share/ca-certificates/antrema-caopenvpn.crt
 COPY antrema-caemail.crt /usr/local/share/ca-certificates/antrema-caemail.crt
 RUN update-ca-certificates
-COPY --chmod=755 kps-values-merge /usr/local/bin/kps-values-merge
+# chart-values-merge needs Helm to read the default values of a chart.
+RUN install-tool helm 4.3.3
+COPY --chmod=755 chart-values-merge /usr/local/bin/chart-values-merge
 USER 12021
 
 # Node.js has its own CA store: point it to the system one.

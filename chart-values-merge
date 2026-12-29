@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Merge the changes of the default values of a Helm chart into a values file.
+# Usage: chart-values-merge <file> <repository URL> <chart> <old version>
+#   <new version> [--ignore-image-tag]
+set -euo pipefail
+
+file=$1 url=$2 chart=$3 old=$4 new=$5 option=${6:-}
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+for v in "$old" "$new"; do
+  helm show values "$chart" --repo "$url" --version "$v" > "$tmp/$v.yaml"
+  # For a custom image, a new default tag must not cause a conflict.
+  if [ "$option" = --ignore-image-tag ]; then
+    sed -i '/^image:/,/^[^ ]/s/^  tag: .*/  tag: ""/' "$tmp/$v.yaml"
+  fi
+done
+
+# On a conflict, the script stops here and the file does not change.
+if ! git merge-file -p "$file" "$tmp/$old.yaml" "$tmp/$new.yaml" > "$tmp/merged.yaml"; then
+  echo "Cannot merge the defaults of $chart from $old to $new: update $file by hand." >&2
+  grep -n -A 20 '^<<<<<<< ' "$tmp/merged.yaml" >&2 || true
+  exit 1
+fi
+cat "$tmp/merged.yaml" > "$file"
