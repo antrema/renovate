@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Merge the changes of the chart default values into values.yaml.
+# Usage: kps-values-merge <old chart version> <new chart version>
+set -euo pipefail
+
+old=$1
+new=$2
+base=https://raw.githubusercontent.com/prometheus-community/helm-charts
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+for v in "$old" "$new"; do
+  curl -fsS --retry 3 --max-time 60 -o "$tmp/$v.yaml" \
+    "$base/kube-prometheus-stack-$v/charts/kube-prometheus-stack/values.yaml"
+done
+
+# On a conflict, the script stops here and values.yaml does not change.
+if ! git merge-file -p values.yaml "$tmp/$old.yaml" "$tmp/$new.yaml" > "$tmp/merged.yaml"; then
+  echo "Cannot merge the chart defaults from $old to $new: update values.yaml by hand." >&2
+  grep -n -A 20 '^<<<<<<< ' "$tmp/merged.yaml" >&2 || true
+  exit 1
+fi
+cat "$tmp/merged.yaml" > values.yaml
